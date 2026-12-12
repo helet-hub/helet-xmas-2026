@@ -121,6 +121,10 @@
   .fin-card p:last-child{margin-bottom:0}
   #s6.on .fin-img{animation:in 1.4s ease both}
   #s6.on .fin-card{animation:in 1.4s .4s ease both}
+  .fail{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;background:#2a1216;color:#f3d9de;
+    border:1px solid #6e1423;border-radius:10px;padding:12px 16px;font-size:13px;width:min(92%,420px);text-align:center}
+  .fail.show{display:block}
+  .fail button{margin-left:8px;border:1px solid #b24a5d;background:transparent;color:#f3d9de;padding:5px 12px;font:inherit;cursor:pointer;border-radius:4px}
   .made{margin-top:64px;font-size:12px;color:#9a9a9a;font-family:'Cormorant Garamond',serif;letter-spacing:.05em}
 </style>
 </head>
@@ -177,6 +181,7 @@
 
   <div class="screen done" id="s6">
     <div class="fin-img"></div>
+    <div class="fail" id="failBox">전송이 지연되고 있어요. <button onclick="retrySend()">다시 보내기</button></div>
     <div class="fin-card">
       <div class="fin-bar"></div>
       <div class="fin-h">WITH GRATITUDE, FROM HELET</div>
@@ -258,20 +263,27 @@ function pick(el){el.parentNode.querySelectorAll('.opt').forEach(o=>o.classList.
 
 /* ---- 구글 시트로 전송 ---- */
 const SHEET_URL='https://script.google.com/macros/s/AKfycbwL0eRunEBaZCd6xl9jQ3Sxs20WwIyW1Lbp0xT-2dBnTYZMlGGKZ1CZZfAqb9-p1Pw1/exec';
-async function submitForm(btn){
+let pendingPayload=null;
+async function sendOnce(payload){
+  const r=await fetch(SHEET_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'fail');
+}
+async function sendWithRetry(payload){
+  const box=document.getElementById('failBox');box.classList.remove('show');
+  for(let i=0;i<3;i++){
+    try{await sendOnce(payload);pendingPayload=null;try{localStorage.removeItem('xmasPending')}catch(e){}return}
+    catch(e){await new Promise(r=>setTimeout(r,1500*(i+1)))}
+  }
+  box.classList.add('show');
+}
+function retrySend(){if(pendingPayload)sendWithRetry(pendingPayload)}
+function submitForm(btn){
   const v=id=>document.getElementById(id).value.trim();
   if(!SHEET_URL){alert('전송 주소가 아직 설정되지 않았어요.');return}
-  const label=btn.textContent;btn.disabled=true;btn.textContent='제출 중…';
-  try{
-    const r=await fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({name:v('name'),phone:v('tel'),zip:v('zip'),addr1:v('addr1'),addr2:v('addr2'),size:window.giftSize,website:v('website')})});
-    const j=await r.json();
-    if(!j.ok)throw new Error(j.error||'fail');
-    go(6);
-  }catch(e){
-    btn.disabled=false;btn.textContent=label;
-    alert('제출에 실패했어요. 인터넷 연결을 확인하고 다시 눌러주세요.');
-  }
+  pendingPayload={name:v('name'),phone:v('tel'),zip:v('zip'),addr1:v('addr1'),addr2:v('addr2'),size:window.giftSize,website:v('website')};
+  try{localStorage.setItem('xmasPending',JSON.stringify(pendingPayload))}catch(e){}
+  go(6);                       // 기다리지 않고 바로 완료 화면
+  sendWithRetry(pendingPayload); // 저장은 뒤에서 (실패 시 3회 재시도)
 }
 </script>
 </body>
