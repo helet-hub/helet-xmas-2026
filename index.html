@@ -257,7 +257,7 @@ function pick(el){el.parentNode.querySelectorAll('.opt').forEach(o=>o.classList.
 
 
 /* ---- 구글 시트로 전송 ---- */
-const SHEET_URL=''; // ← HELET 구글 시트 웹 앱 URL을 여기에 넣으세요
+const SHEET_URL='https://script.google.com/macros/s/AKfycbwL0eRunEBaZCd6xl9jQ3Sxs20WwIyW1Lbp0xT-2dBnTYZMlGGKZ1CZZfAqb9-p1Pw1/exec';
 async function submitForm(btn){
   const v=id=>document.getElementById(id).value.trim();
   if(!SHEET_URL){alert('전송 주소가 아직 설정되지 않았어요.');return}
