@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CHRISTMAS VIP GIFT">
+<meta property="og:description" content="올 한 해 함께해 주신 감사한 마음을 담아 크리스마스 선물을 준비했습니다">
+<meta property="og:image" content="https://helet-hub.github.io/helet-xmas-2026/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://helet-hub.github.io/helet-xmas-2026/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://helet-hub.github.io/helet-xmas-2026/og.jpg">
 <title>CHRISTMAS VIP GIFT</title>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
@@ -163,7 +172,8 @@
     <div class="q center"><div class="n">Q5.</div><div class="t">SIZE</div>
       <button class="size" onclick="pickSize(this)">M</button>
       <button class="size" onclick="pickSize(this)">L</button></div>
-    <button class="btn next" id="n5" onclick="go(6)" disabled>제출하기</button></div>
+    <input type="text" id="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0" aria-hidden="true">
+    <button class="btn next" id="n5" onclick="submitForm(this)" disabled>제출하기</button></div>
 
   <div class="screen done" id="s6">
     <div class="fin-img"></div>
@@ -245,6 +255,24 @@ function pickSize(el){
 }
 function pick(el){el.parentNode.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel')}
 
+
+/* ---- 구글 시트로 전송 ---- */
+const SHEET_URL=''; // ← HELET 구글 시트 웹 앱 URL을 여기에 넣으세요
+async function submitForm(btn){
+  const v=id=>document.getElementById(id).value.trim();
+  if(!SHEET_URL){alert('전송 주소가 아직 설정되지 않았어요.');return}
+  const label=btn.textContent;btn.disabled=true;btn.textContent='제출 중…';
+  try{
+    const r=await fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({name:v('name'),phone:v('tel'),zip:v('zip'),addr1:v('addr1'),addr2:v('addr2'),size:window.giftSize,website:v('website')})});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.error||'fail');
+    go(6);
+  }catch(e){
+    btn.disabled=false;btn.textContent=label;
+    alert('제출에 실패했어요. 인터넷 연결을 확인하고 다시 눌러주세요.');
+  }
+}
 </script>
 </body>
 </html>
